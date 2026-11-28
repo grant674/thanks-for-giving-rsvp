@@ -1,6 +1,6 @@
 import type { Config, Context } from "@netlify/functions";
-import { db, type Rsvp } from "./_lib/db.mts";
-import { confirmationHtml, sendEmail } from "./_lib/email.mts";
+import { db, WAITLIST_TAG, cleanNotes, type Rsvp } from "./_lib/db.mts";
+import { confirmationHtml, waitlistHtml, sendEmail } from "./_lib/email.mts";
 import { EVENT } from "./_lib/config.mts";
 
 const ENTREES = new Set(["Brioche French Toast", "Sausage and Egg Brioche Sandwich", "Dietary alternate (please describe below)"]);
@@ -31,8 +31,17 @@ export default async (req: Request, context: Context) => {
   if (attending && !ENTREES.has(entree)) errors.push("Please choose an entree.");
   if (errors.length) return Response.json({ ok: false, errors }, { status: 400 });
 
+  const supabase = db();
+
+  // The event is full: a new "yes" from the public form joins the waitlist, and the event team confirms seats
+  // from the admin page. Someone who already holds a confirmed seat keeps it when they resubmit.
+  const { data: existing } = await supabase.from("tfg_rsvps").select("id,attending").ilike("email", email).limit(1).maybeSingle();
+  const alreadyConfirmed = !!existing && existing.attending === true;
+  const waitlisted = attending && !alreadyConfirmed;
+  const userNotes = cleanNotes(clean(form.get("notes"), 1000));
+
   const row = {
-    attending,
+    attending: attending && !waitlisted, // a waitlisted guest is stored as not attending, tagged in notes, until the event team confirms the seat
     first_name, last_name,
     title: clean(form.get("title")) || null,
     organization: clean(form.get("organization")) || null,
@@ -44,16 +53,13 @@ export default async (req: Request, context: Context) => {
     guest_title_org: attending ? clean(form.get("guest_title_org")) || null : null,
     guest_entree: attending ? clean(form.get("guest_entree")) || null : null,
     guest_dietary: attending ? clean(form.get("guest_dietary"), 500) || null : null,
-    notes: clean(form.get("notes"), 1000) || null,
+    notes: waitlisted ? `${WAITLIST_TAG}${userNotes ? " " + userNotes : ""}` : userNotes,
     source_ip: context.ip || null,
     user_agent: (req.headers.get("user-agent") || "").slice(0, 300) || null,
     updated_at: new Date().toISOString(),
   };
 
-  const supabase = db();
-
   // One RSVP per email: a resubmission updates the earlier response.
-  const { data: existing } = await supabase.from("tfg_rsvps").select("id").ilike("email", email).limit(1).maybeSingle();
   let saved: Rsvp;
   if (existing) {
     const { data, error } = await supabase.from("tfg_rsvps").update(row).eq("id", existing.id).select("*").single();
@@ -66,19 +72,21 @@ export default async (req: Request, context: Context) => {
     saved = data as Rsvp;
   }
 
-  // Confirmation email (does not block the guest if the provider is down).
-  const subject = attending
-    ? `You are confirmed: Thanks for Answering the Call, ${EVENT.dateLabel}`
-    : `Thank you for your response: Thanks for Answering the Call`;
+  // Waitlist or confirmation email (does not block the guest if the provider is down).
+  const subject = waitlisted
+    ? `You are on the waitlist: Thanks for Answering the Call, ${EVENT.dateLabel}`
+    : attending
+      ? `You are confirmed: Thanks for Answering the Call, ${EVENT.dateLabel}`
+      : `Thank you for your response: Thanks for Answering the Call`;
   context.waitUntil((async () => {
-    const res = await sendEmail({ to: email, subject, html: confirmationHtml(saved), kind: "confirmation", rsvpId: saved.id, attachIcs: attending });
+    const res = await sendEmail({ to: email, subject, html: waitlisted ? waitlistHtml(saved) : confirmationHtml(saved), kind: waitlisted ? "waitlist" : "confirmation", rsvpId: saved.id, attachIcs: attending && !waitlisted });
     if (res.ok) await supabase.from("tfg_rsvps").update({ confirmation_sent_at: new Date().toISOString() }).eq("id", saved.id);
   })());
 
   // Browser form posts get redirected to the thank-you page; fetch() callers get JSON.
   const wantsJson = (req.headers.get("accept") || "").includes("application/json");
-  if (wantsJson) return Response.json({ ok: true, attending });
-  return Response.redirect(new URL(attending ? "/thank-you" : "/thank-you?declined=1", req.url).toString(), 303);
+  if (wantsJson) return Response.json({ ok: true, attending: attending && !waitlisted, waitlisted });
+  return Response.redirect(new URL(waitlisted ? "/thank-you?waitlist=1" : attending ? "/thank-you" : "/thank-you?declined=1", req.url).toString(), 303);
 };
 
 export const config: Config = { path: "/api/rsvp", method: ["POST"] };

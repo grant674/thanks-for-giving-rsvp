@@ -1,8 +1,8 @@
 import type { Config, Context } from "@netlify/functions";
-import { db } from "./_lib/db.mts";
+import { db, isWaitlisted, cleanNotes } from "./_lib/db.mts";
 import { requireAdmin } from "./_lib/auth.mts";
 import { recipientsFor } from "./_lib/audience.mts";
-import { sendEmail, updateHtml, reminderHtml, confirmationHtml } from "./_lib/email.mts";
+import { sendEmail, updateHtml, reminderHtml, confirmationHtml, seatConfirmedHtml } from "./_lib/email.mts";
 import { REMINDERS, type Audience } from "./_lib/config.mts";
 
 // Admin API behind the shared key. Routes:
@@ -13,6 +13,7 @@ import { REMINDERS, type Audience } from "./_lib/config.mts";
 //   POST /api/admin/send             { audience, subject, body_html, test_to? } send an update (test_to sends one copy only)
 //   POST /api/admin/send-reminder    { kind, test_to? } send a scheduled reminder now
 //   POST /api/admin/resend-confirmation { rsvp_id }
+//   POST /api/admin/confirm-waitlist { rsvp_id } move a waitlisted guest to confirmed; sends "Your seat has been confirmed" with the calendar invitation
 //   POST /api/admin/add-rsvps        { rows: [{ first_name, last_name, title?, organization?, email?, entree?, notes?, attending? ("No" = declined) }] } RSVPs taken by phone or email; no confirmation sent
 //   POST /api/admin/delete-rsvp      { rsvp_ids: [] } permanently remove selected responses (bots, duplicates)
 
@@ -23,11 +24,12 @@ export default async (req: Request, context: Context) => {
   const supabase = db();
 
   if (req.method === "GET" && action === "summary") {
-    const { data: rsvps } = await supabase.from("tfg_rsvps").select("attending,guest_name");
+    const { data: rsvps } = await supabase.from("tfg_rsvps").select("attending,guest_name,notes");
     const { count: invitees } = await supabase.from("tfg_invitees").select("id", { count: "exact", head: true });
     const { data: entrees } = await supabase.from("tfg_entree_counts").select("*");
     const { data: log } = await supabase.from("tfg_email_log").select("kind,status");
     const confirmed = (rsvps || []).filter(r => r.attending);
+    const waitlist = (rsvps || []).filter(r => isWaitlisted(r));
     const seats = confirmed.length + confirmed.filter(r => r.guest_name).length;
     const emailStats: Record<string, Record<string, number>> = {};
     for (const l of log || []) { emailStats[l.kind] ??= {}; emailStats[l.kind][l.status] = (emailStats[l.kind][l.status] || 0) + 1; }
@@ -35,7 +37,9 @@ export default async (req: Request, context: Context) => {
       invitees: invitees || 0,
       responses: (rsvps || []).length,
       confirmed: confirmed.length,
-      declined: (rsvps || []).length - confirmed.length,
+      waitlist: waitlist.length,
+      waitlistSeats: waitlist.length + waitlist.filter(r => r.guest_name).length,
+      declined: (rsvps || []).filter(r => !r.attending && !isWaitlisted(r)).length,
       seats,
       entrees: entrees || [],
       reminders: REMINDERS.map(r => ({ ...r, log: emailStats[r.kind] || {} })),
@@ -49,10 +53,10 @@ export default async (req: Request, context: Context) => {
     if (url.searchParams.get("format") === "csv") {
       const cols = ["created_at", "attending", "first_name", "last_name", "title", "organization", "email", "phone", "entree", "dietary", "guest_name", "guest_title_org", "guest_entree", "guest_dietary", "notes", "confirmation_sent_at"];
       const q = (v: any) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const csv = [cols.join(","), ...(data || []).map(r => cols.map(c => q(c === "attending" ? (r.attending ? "Yes" : "No") : (r as any)[c])).join(","))].join("\r\n");
+      const csv = [cols.join(","), ...(data || []).map(r => cols.map(c => q(c === "attending" ? (r.attending ? "Yes" : isWaitlisted(r) ? "Waitlist" : "No") : c === "notes" ? cleanNotes(r.notes) : (r as any)[c])).join(","))].join("\r\n");
       return new Response(csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="thanks-for-giving-rsvps-${new Date().toISOString().slice(0, 10)}.csv"` } });
     }
-    return Response.json({ rsvps: (data || []).map(({ manage_token, source_ip, user_agent, ...r }) => r) });
+    return Response.json({ rsvps: (data || []).map(({ manage_token, source_ip, user_agent, ...r }) => ({ ...r, waitlisted: isWaitlisted(r), notes: cleanNotes(r.notes) })) });
   }
 
   if (req.method === "GET" && action === "invitees") {
@@ -117,8 +121,24 @@ export default async (req: Request, context: Context) => {
     const { rsvp_id } = await req.json();
     const { data: r } = await supabase.from("tfg_rsvps").select("*").eq("id", rsvp_id).single();
     if (!r) return Response.json({ error: "Not found" }, { status: 404 });
-    const res = await sendEmail({ to: r.email, subject: r.attending ? "You are confirmed: Thanks for Answering the Call" : "Thank you for your response: Thanks for Answering the Call", html: confirmationHtml(r), kind: "confirmation", rsvpId: r.id, attachIcs: r.attending });
+    const onWaitlist = isWaitlisted(r);
+    const subject = onWaitlist ? "You are on the waitlist: Thanks for Answering the Call" : r.attending ? "You are confirmed: Thanks for Answering the Call" : "Thank you for your response: Thanks for Answering the Call";
+    const res = await sendEmail({ to: r.email, subject, html: confirmationHtml(r), kind: onWaitlist ? "waitlist" : "confirmation", rsvpId: r.id, attachIcs: r.attending });
     return Response.json(res);
+  }
+
+  if (req.method === "POST" && action === "confirm-waitlist") {
+    const { rsvp_id } = await req.json();
+    const { data: r } = await supabase.from("tfg_rsvps").select("*").eq("id", rsvp_id).single();
+    if (!r) return Response.json({ error: "Not found" }, { status: 404 });
+    if (!isWaitlisted(r)) return Response.json({ error: "This guest is not on the waitlist." }, { status: 400 });
+    // The attending filter makes a double click a no-op, so the email goes out once.
+    const { data: moved, error } = await supabase.from("tfg_rsvps").update({ attending: true, notes: cleanNotes(r.notes), updated_at: new Date().toISOString() }).eq("id", r.id).eq("attending", false).select("*").maybeSingle();
+    if (error) return Response.json({ error: error.message }, { status: 500 });
+    if (!moved) return Response.json({ error: "This guest is not on the waitlist." }, { status: 400 });
+    const res = await sendEmail({ to: moved.email, subject: "Your seat has been confirmed: Thanks for Answering the Call", html: seatConfirmedHtml(moved), kind: "waitlist_confirmed", rsvpId: moved.id, attachIcs: true });
+    if (res.ok) await supabase.from("tfg_rsvps").update({ confirmation_sent_at: new Date().toISOString() }).eq("id", moved.id);
+    return Response.json({ ok: true, confirmed: true, email_sent: res.ok, email_error: res.error ?? null });
   }
 
   if (req.method === "POST" && action === "add-rsvps") {
