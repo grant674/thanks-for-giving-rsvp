@@ -1,6 +1,6 @@
 import { Resend } from "resend";
 import { EVENT, FROM, REPLY_TO, SITE_URL } from "./config.mts";
-import { logEmail, type Rsvp } from "./db.mts";
+import { logEmail, isWaitlisted, type Rsvp } from "./db.mts";
 
 // Matches the landing page and the final Save the Date: steel navy, bright blue accent.
 const C = { cream: "#F6F8FB", paper: "#FFFFFF", char: "#183C60", dim: "#5A6B80", red: "#183C60", navy: "#183C60", accent: "#2D9BFC", ink: "#1A6FCB", line: "#D9E2EC", deep: "#122E4A" };
@@ -66,6 +66,7 @@ export function icsFile(): string {
 
 export function confirmationHtml(r: Rsvp): string {
   const first = esc(r.first_name);
+  if (isWaitlisted(r)) return waitlistHtml(r);
   if (!r.attending) {
     return shell({
       eyebrow: "Response received",
@@ -85,6 +86,35 @@ ${factsBlock()}
 <p><strong>Your entree:</strong> ${esc(r.entree || "To be confirmed")}${r.dietary ? `<br><strong>Dietary note:</strong> ${esc(r.dietary)}` : ""}</p>
 ${guest}
 <p>A calendar invitation is attached. We will send arrival details the day before the event. If anything changes, reply to this email.</p>`,
+  });
+}
+
+// Sent when someone joins the waitlist from the public form. No calendar invitation.
+export function waitlistHtml(r: Rsvp): string {
+  const first = esc(r.first_name);
+  return shell({
+    eyebrow: "You are on the waitlist",
+    headline: `Thank you, ${first}.`,
+    preheader: "The event is currently full. We will email you if a seat opens.",
+    bodyHtml: `<p>${esc(EVENT.shortName)} on ${esc(EVENT.dateLabel)} is currently full, and we have added you to the waitlist.</p>
+<p><strong>This is not a confirmation.</strong> If a seat opens, we will email you a confirmation with a calendar invitation. Please wait for that email before making plans to attend.</p>
+<p>With any questions, reply to this email or call ${esc(EVENT.contactName)} at ${esc(EVENT.contactPhone)}.</p>`,
+  });
+}
+
+// Sent when the event team moves someone from the waitlist to confirmed. Goes with the calendar invitation.
+export function seatConfirmedHtml(r: Rsvp): string {
+  const first = esc(r.first_name);
+  const guest = r.guest_name ? `<p><strong>Your guest:</strong> ${esc(r.guest_name)}${r.guest_title_org ? `, ${esc(r.guest_title_org)}` : ""}${r.guest_entree ? ` · ${esc(r.guest_entree)}` : ""}</p>` : "";
+  return shell({
+    eyebrow: "Your seat has been confirmed",
+    headline: `Good news, ${first}. A seat has opened for you.`,
+    preheader: `You are off the waitlist and confirmed for ${EVENT.dateLabel}.`,
+    bodyHtml: `<p>You are off the waitlist. Your seat has been confirmed for ${esc(EVENT.shortName)}: A Celebration of Firefighters and Those Who Support Them.</p>
+${factsBlock()}
+<p><strong>Your entree:</strong> ${esc(r.entree || "To be confirmed")}${r.dietary ? `<br><strong>Dietary note:</strong> ${esc(r.dietary)}` : ""}</p>
+${guest}
+<p>A calendar invitation is attached. Doors open at 8:30 a.m.; check in at the table inside the museum entrance. If you can no longer attend, please reply to this email so we can offer the seat to someone else.</p>`,
   });
 }
 

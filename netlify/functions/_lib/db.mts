@@ -32,6 +32,13 @@ export type Rsvp = {
   created_at: string;
 };
 
+// Waitlist without a schema change: a waitlisted guest is stored as not attending, with this tag at the start of notes.
+// Confirming a seat sets attending = true and removes the tag, so confirmed counts, entree totals and reminders
+// (which all read attending) never include the waitlist.
+export const WAITLIST_TAG = "[WAITLIST]";
+export const isWaitlisted = (r: { attending: boolean; notes?: string | null }) => !r.attending && (r.notes || "").startsWith(WAITLIST_TAG);
+export const cleanNotes = (notes: string | null | undefined) => (notes || "").replace(/^(\[WAITLIST\]\s*)+/i, "").trim() || null;
+
 export type Invitee = {
   id: string;
   first_name: string | null;

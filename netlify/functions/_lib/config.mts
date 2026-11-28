@@ -28,7 +28,7 @@ export const EVENT = {
 
 // Reminders are evaluated once a day at 9:00 AM Phoenix (16:00 UTC; Arizona does not observe DST).
 // Each reminder sends once per recipient per kind; the email log prevents repeats.
-export type Audience = "confirmed" | "declined" | "nonresponders" | "all";
+export type Audience = "confirmed" | "waitlist" | "declined" | "nonresponders" | "all";
 export const REMINDERS: { kind: string; sendOn: string; audience: Audience; subject: string }[] = [
   { kind: "reminder_2wk",   sendOn: "2026-11-17", audience: "nonresponders", subject: "A reminder to RSVP: Thanks for Answering the Call, December 1" },
   { kind: "reminder_1wk",   sendOn: "2026-11-24", audience: "confirmed",     subject: "One week out: Thanks for Answering the Call" },
