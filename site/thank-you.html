@@ -18,8 +18,9 @@
     <div class="inner">
     <h2>Thank you</h2>
     <p class="lede" id="msg-yes">Your response has been received and a confirmation email with a calendar invitation is on its way. We look forward to seeing you on Tuesday, December 1 at the Hall of Flame Museum of Firefighting. Arrival and parking details will follow the day before the event.</p>
+    <p class="lede" id="msg-wait" hidden>You are on the waitlist. The event is currently full, so this is not a confirmation. If a seat opens, we will email you a confirmation with a calendar invitation.</p>
     <p class="lede" id="msg-no" hidden>Your response has been received. We are sorry you cannot join us on December 1 and appreciate you letting us know. If your plans change, email us and we will do our best to hold a seat.</p>
-    <p class="muted">Need to change your response? Email <a href="mailto:grant@pachecoventuresaz.com">grant@pachecoventuresaz.com</a>.</p>
+    <p class="muted">Questions, or need to change your response? Email <a href="mailto:grant@pachecoventuresaz.com">Grant Packwood</a> or call <a href="tel:+16026173881">602-617-3881</a>.</p>
     <a class="btn-link" href="/">Back to the invitation</a>
     </div>
   </div>
@@ -29,7 +30,11 @@
     <p><button type="button" class="ck-link" data-ck="prefs">Cookie preferences</button></p>
   </footer>
 </main>
-<script>if (location.search.includes("declined=1")) { document.getElementById("msg-yes").hidden = true; document.getElementById("msg-no").hidden = false; }</script>
+<script>
+  const show = id => { document.getElementById("msg-yes").hidden = true; document.getElementById(id).hidden = false; };
+  if (location.search.includes("declined=1")) show("msg-no");
+  else if (location.search.includes("waitlist=1")) show("msg-wait");
+</script>
 <script src="/cookies.js" defer></script>
 </body>
 </html>

@@ -58,6 +58,10 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 .hero .rule { display: none; }
 
 .eyebrow, .label { font-family: var(--font-body); font-weight: 700; font-size: 13px; letter-spacing: .34em; text-transform: uppercase; color: var(--accent-ink); margin: 0 0 10px; }
+.full-notice { margin: 30px 44px 0; padding: 16px 20px; background: #EEF4FB; border: 1px solid var(--navy); border-left-width: 6px; border-radius: 4px; color: var(--char); }
+.full-notice p { margin: 0; }
+.full-notice .full-head { font-family: var(--font-body); font-weight: 700; font-size: 20px; text-transform: uppercase; letter-spacing: .02em; color: var(--navy); margin-bottom: 4px; }
+.full-notice a { color: var(--accent-ink); font-weight: 700; }
 .note { text-align: left; color: var(--ink-dim); margin: 30px 44px 6px; }
 .note strong { color: var(--char); }
 

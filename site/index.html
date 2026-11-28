@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>RSVP · Thanks for Answering the Call</title>
+<title>Waitlist · Thanks for Answering the Call</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://use.typekit.net/zhd2ort.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap">
@@ -30,7 +30,12 @@
     </div>
   </header>
 
-  <p class="note">As part of the morning, PMI U.S. will recognize local firefighters and provide support to the Arizona Firefighters Foundation and the Hall of Flame Museum of Firefighting. Seating is limited. Please reply by <strong>Tuesday, November 17</strong>.</p>
+  <div class="full-notice" role="status">
+    <p class="full-head">This event is currently full</p>
+    <p>A waitlist is active. Join it below and we will email you if a seat opens. With any questions, email <a href="mailto:grant@pachecoventuresaz.com">Grant Packwood</a> or call <a href="tel:+16026173881">602-617-3881</a>.</p>
+  </div>
+
+  <p class="note">As part of the morning, PMI U.S. will recognize local firefighters and provide support to the Arizona Firefighters Foundation and the Hall of Flame Museum of Firefighting.</p>
 
   <form name="rsvp" method="POST" action="/api/rsvp" class="form" novalidate>
     <p class="hidden"><label>Leave this field empty <input name="bot-field"></label></p>
@@ -38,7 +43,7 @@
     <fieldset>
       <legend>Your response</legend>
       <div class="choices">
-        <label class="choice"><input type="radio" name="attending" value="Yes, I will attend" required><span>Yes, I will attend</span></label>
+        <label class="choice"><input type="radio" name="attending" value="Yes, add me to the waitlist" required><span>Yes, add me to the waitlist</span></label>
         <label class="choice"><input type="radio" name="attending" value="Regretfully, I cannot attend"><span>Regretfully, I cannot attend</span></label>
       </div>
     </fieldset>
@@ -57,7 +62,7 @@
 
     <fieldset id="attending-only">
       <legend>Breakfast selection</legend>
-      <p class="help">A plated breakfast is served. Family-style starters and sides come to every table; please choose one entree.</p>
+      <p class="help">A plated breakfast is served. Please choose one entree now so it is ready for the caterer if a seat opens for you.</p>
       <div class="choices stack">
         <label class="choice"><input type="radio" name="entree" value="Brioche French Toast"><span><strong>Brioche French Toast</strong><em>Maple butter, seasonal berries, cinnamon</em></span></label>
         <label class="choice"><input type="radio" name="entree" value="Sausage and Egg Brioche Sandwich"><span><strong>Sausage and Egg Brioche Sandwich</strong><em>Sage breakfast sausage, folded egg, Gruyère, caramelized onion, aioli</em></span></label>
@@ -66,7 +71,7 @@
       <label class="full">Dietary needs or allergies<textarea name="dietary" rows="2" placeholder="Optional"></textarea></label>
 
       <details class="guest">
-        <summary>Bringing one guest? Add their details</summary>
+        <summary>Hoping to bring one guest? Add their details</summary>
         <div class="grid">
           <label>Guest name<input type="text" name="guest_name"></label>
           <label>Guest title and organization<input type="text" name="guest_title_org"></label>
@@ -89,8 +94,8 @@
     </fieldset>
 
     <ul id="form-errors" class="errors" hidden></ul>
-    <button type="submit" class="btn">Send my RSVP</button>
-    <p class="fine">Your information is used only to plan this event. Questions: <a href="mailto:grant@pachecoventuresaz.com">grant@pachecoventuresaz.com</a></p>
+    <button type="submit" class="btn">Join the waitlist</button>
+    <p class="fine">Joining the waitlist does not reserve a seat. If one opens, we will email you a confirmation with a calendar invitation. Your information is used only to plan this event. Questions: <a href="mailto:grant@pachecoventuresaz.com">Grant Packwood</a> or <a href="tel:+16026173881">602-617-3881</a>.</p>
   </form>
 
   <div class="logos"><img class="pmi" src="/img/pmi-us.png" alt="PMI U.S."><img src="/img/hall-of-flame.png" alt="Hall of Flame Museum of Firefighting"></div>
@@ -108,12 +113,17 @@
     const show = !yes || yes.value.startsWith('Yes');
     block.hidden = !show;
     block.querySelectorAll('input[name="entree"]').forEach(r => { r.required = show; if (!show) r.checked = false; });
+    btn.textContent = label();
+  }
+  const form = document.querySelector('form');
+  const btn = form.querySelector('.btn');
+  function label() {
+    const c = document.querySelector('input[name="attending"]:checked');
+    return c && !c.value.startsWith('Yes') ? 'Send my response' : 'Join the waitlist';
   }
   radios.forEach(r => r.addEventListener('change', sync));
   sync();
 
-  const form = document.querySelector('form');
-  const btn = form.querySelector('.btn');
   const errBox = document.getElementById('form-errors');
   form.addEventListener('submit', async e => {
     e.preventDefault();
@@ -122,12 +132,12 @@
     try {
       const res = await fetch('/api/rsvp', { method: 'POST', headers: { 'Accept': 'application/json' }, body: new FormData(form) });
       const data = await res.json().catch(() => ({}));
-      if (res.ok && data.ok) { window.location.href = data.attending ? '/thank-you' : '/thank-you?declined=1'; return; }
+      if (res.ok && data.ok) { window.location.href = data.waitlisted ? '/thank-you?waitlist=1' : data.attending ? '/thank-you' : '/thank-you?declined=1'; return; }
       errBox.innerHTML = (data.errors || ['Something went wrong. Please try again or email grant@pachecoventuresaz.com.']).map(x => '<li>' + x + '</li>').join('');
       errBox.hidden = false; errBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } catch (err) {
       errBox.innerHTML = '<li>We could not reach the server. Please try again in a moment.</li>'; errBox.hidden = false;
-    } finally { btn.disabled = false; btn.textContent = 'Send my RSVP'; }
+    } finally { btn.disabled = false; btn.textContent = label(); }
   });
 </script>
 <script src="/cookies.js" defer></script>
