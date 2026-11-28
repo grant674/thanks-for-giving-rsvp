@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Waitlist · Thanks for Answering the Call</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://use.typekit.net/zhd2ort.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="band"></div>
+<main class="card">
+  <header class="hero">
+    <p class="topband">PMI U.S. invites you to</p>
+    <div class="inner">
+      <h1 class="title"><span>Thanks for</span><span>Answering</span><span class="accent">the Call</span></h1>
+      <p class="sub">A celebration of firefighters and those who support them</p>
+      <p class="when"><span class="day">Tuesday</span><span class="date">01 December 2026</span><span class="gt">GivingTuesday</span></p>
+      <table class="sched" aria-label="Schedule">
+        <tr><td>8:30 a.m.</td><td>Check-In &amp; Breakfast</td></tr>
+        <tr><td>9:15 a.m.</td><td>Program</td></tr>
+        <tr><td>10:00 a.m.</td><td>Networking &amp; Optional Museum Tour</td></tr>
+        <tr><td>10:30 a.m.</td><td>Event Concludes</td></tr>
+      </table>
+      <p class="venue"><b>Hall of Flame Museum of Firefighting</b>6101 E. Van Buren St., Phoenix, AZ 85008<br>Complimentary parking at the museum</p>
+      <p class="lede">Join PMI U.S. on GivingTuesday as we celebrate Arizona’s fire service and launch Thanks for Answering the Call, a nationwide initiative recognizing firefighters and those who support them.</p>
+    </div>
+  </header>
+
+  <div class="full-notice" role="status">
+    <p class="full-head">This event is currently full</p>
+    <p>A waitlist is active. Join it below and we will email you if a seat opens. With any questions, email <a href="mailto:grant@pachecoventuresaz.com">Grant Packwood</a> or call <a href="tel:+16026173881">602-617-3881</a>.</p>
+  </div>
+
+  <p class="note">As part of the morning, PMI U.S. will recognize local firefighters and provide support to the Arizona Firefighters Foundation and the Hall of Flame Museum of Firefighting.</p>
+
+  <form name="rsvp" method="POST" action="/api/rsvp" class="form" novalidate>
+    <p class="hidden"><label>Leave this field empty <input name="bot-field"></label></p>
+
+    <fieldset>
+      <legend>Your response</legend>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="attending" value="Yes, add me to the waitlist" required><span>Yes, add me to the waitlist</span></label>
+        <label class="choice"><input type="radio" name="attending" value="Regretfully, I cannot attend"><span>Regretfully, I cannot attend</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Your information</legend>
+      <div class="grid">
+        <label>First name<input type="text" name="first_name" autocomplete="given-name" required></label>
+        <label>Last name<input type="text" name="last_name" autocomplete="family-name" required></label>
+        <label>Title<input type="text" name="title" autocomplete="organization-title"></label>
+        <label>Organization<input type="text" name="organization" autocomplete="organization"></label>
+        <label>Email<input type="email" name="email" autocomplete="email" required></label>
+        <label>Mobile phone<input type="tel" name="phone" autocomplete="tel"></label>
+      </div>
+    </fieldset>
+
+    <fieldset id="attending-only">
+      <legend>Breakfast selection</legend>
+      <p class="help">A plated breakfast is served. Please choose one entree now so it is ready for the caterer if a seat opens for you.</p>
+      <div class="choices stack">
+        <label class="choice"><input type="radio" name="entree" value="Brioche French Toast"><span><strong>Brioche French Toast</strong><em>Maple butter, seasonal berries, cinnamon</em></span></label>
+        <label class="choice"><input type="radio" name="entree" value="Sausage and Egg Brioche Sandwich"><span><strong>Sausage and Egg Brioche Sandwich</strong><em>Sage breakfast sausage, folded egg, Gruyère, caramelized onion, aioli</em></span></label>
+        <label class="choice"><input type="radio" name="entree" value="Dietary alternate (please describe below)"><span><strong>Dietary alternate</strong><em>Vegetarian, gluten-free or other need; describe below</em></span></label>
+      </div>
+      <label class="full">Dietary needs or allergies<textarea name="dietary" rows="2" placeholder="Optional"></textarea></label>
+
+      <details class="guest">
+        <summary>Hoping to bring one guest? Add their details</summary>
+        <div class="grid">
+          <label>Guest name<input type="text" name="guest_name"></label>
+          <label>Guest title and organization<input type="text" name="guest_title_org"></label>
+          <label class="full">Guest entree
+            <select name="guest_entree">
+              <option value="">Select one</option>
+              <option>Brioche French Toast</option>
+              <option>Sausage and Egg Brioche Sandwich</option>
+              <option>Dietary alternate (describe below)</option>
+            </select>
+          </label>
+          <label class="full">Guest dietary needs<input type="text" name="guest_dietary" placeholder="Optional"></label>
+        </div>
+      </details>
+    </fieldset>
+
+    <fieldset>
+      <legend>Anything else</legend>
+      <label class="full">Notes for the event team<textarea name="notes" rows="2" placeholder="Accessibility needs, arrival timing, staff contact, or questions"></textarea></label>
+    </fieldset>
+
+    <ul id="form-errors" class="errors" hidden></ul>
+    <button type="submit" class="btn">Join the waitlist</button>
+    <p class="fine">Joining the waitlist does not reserve a seat. If one opens, we will email you a confirmation with a calendar invitation. Your information is used only to plan this event. Questions: <a href="mailto:grant@pachecoventuresaz.com">Grant Packwood</a> or <a href="tel:+16026173881">602-617-3881</a>.</p>
+  </form>
+
+  <div class="logos"><img class="pmi" src="/img/pmi-us.png" alt="PMI U.S."><img src="/img/hall-of-flame.png" alt="Hall of Flame Museum of Firefighting"></div>
+  <footer class="foot">
+    <p>Hosted by PMI U.S. · Thanks for Answering the Call · In support of the Arizona Firefighters Foundation and the Hall of Flame Museum of Firefighting</p>
+    <p><button type="button" class="ck-link" data-ck="prefs">Cookie preferences</button></p>
+  </footer>
+</main>
+<script>
+  // Hide the breakfast selection when the guest declines; clear its fields so nothing stray is submitted.
+  const radios = document.querySelectorAll('input[name="attending"]');
+  const block = document.getElementById('attending-only');
+  function sync() {
+    const yes = document.querySelector('input[name="attending"]:checked');
+    const show = !yes || yes.value.startsWith('Yes');
+    block.hidden = !show;
+    block.querySelectorAll('input[name="entree"]').forEach(r => { r.required = show; if (!show) r.checked = false; });
+    btn.textContent = label();
+  }
+  const form = document.querySelector('form');
+  const btn = form.querySelector('.btn');
+  function label() {
+    const c = document.querySelector('input[name="attending"]:checked');
+    return c && !c.value.startsWith('Yes') ? 'Send my response' : 'Join the waitlist';
+  }
+  radios.forEach(r => r.addEventListener('change', sync));
+  sync();
+
+  const errBox = document.getElementById('form-errors');
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    errBox.hidden = true; errBox.innerHTML = '';
+    btn.disabled = true; btn.textContent = 'Sending';
+    try {
+      const res = await fetch('/api/rsvp', { method: 'POST', headers: { 'Accept': 'application/json' }, body: new FormData(form) });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) { window.location.href = data.waitlisted ? '/thank-you?waitlist=1' : data.attending ? '/thank-you' : '/thank-you?declined=1'; return; }
+      errBox.innerHTML = (data.errors || ['Something went wrong. Please try again or email grant@pachecoventuresaz.com.']).map(x => '<li>' + x + '</li>').join('');
+      errBox.hidden = false; errBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (err) {
+      errBox.innerHTML = '<li>We could not reach the server. Please try again in a moment.</li>'; errBox.hidden = false;
+    } finally { btn.disabled = false; btn.textContent = label(); }
+  });
+</script>
+<script src="/cookies.js" defer></script>
+</body>
+</html>

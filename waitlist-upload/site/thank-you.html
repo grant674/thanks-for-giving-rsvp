@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Thank you · Thanks for Answering the Call</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://use.typekit.net/zhd2ort.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="band"></div>
+<main class="card">
+  <div class="hero thanks">
+    <p class="topband">Thanks for Answering the Call</p>
+    <div class="inner">
+    <h2>Thank you</h2>
+    <p class="lede" id="msg-yes">Your response has been received and a confirmation email with a calendar invitation is on its way. We look forward to seeing you on Tuesday, December 1 at the Hall of Flame Museum of Firefighting. Arrival and parking details will follow the day before the event.</p>
+    <p class="lede" id="msg-wait" hidden>You are on the waitlist. The event is currently full, so this is not a confirmation. If a seat opens, we will email you a confirmation with a calendar invitation.</p>
+    <p class="lede" id="msg-no" hidden>Your response has been received. We are sorry you cannot join us on December 1 and appreciate you letting us know. If your plans change, email us and we will do our best to hold a seat.</p>
+    <p class="muted">Questions, or need to change your response? Email <a href="mailto:grant@pachecoventuresaz.com">Grant Packwood</a> or call <a href="tel:+16026173881">602-617-3881</a>.</p>
+    <a class="btn-link" href="/">Back to the invitation</a>
+    </div>
+  </div>
+  <div class="logos"><img class="pmi" src="/img/pmi-us.png" alt="PMI U.S."><img src="/img/hall-of-flame.png" alt="Hall of Flame Museum of Firefighting"></div>
+  <footer class="foot">
+    <p>Hosted by PMI U.S. · Thanks for Answering the Call · In support of the Arizona Firefighters Foundation and the Hall of Flame Museum of Firefighting</p>
+    <p><button type="button" class="ck-link" data-ck="prefs">Cookie preferences</button></p>
+  </footer>
+</main>
+<script>
+  const show = id => { document.getElementById("msg-yes").hidden = true; document.getElementById(id).hidden = false; };
+  if (location.search.includes("declined=1")) show("msg-no");
+  else if (location.search.includes("waitlist=1")) show("msg-wait");
+</script>
+<script src="/cookies.js" defer></script>
+</body>
+</html>
