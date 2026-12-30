@@ -9,6 +9,9 @@ const clean = (v: FormDataEntryValue | null, max = 300) => (typeof v === "string
 export default async (req: Request, context: Context) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
 
+  // RSVPs closed after the December 1 event: refuse every submission without saving or emailing.
+  return Response.json({ ok: false, errors: ["RSVPs for this event are closed."] }, { status: 410 });
+
   const ct = req.headers.get("content-type") || "";
   const form = ct.includes("application/json")
     ? Object.entries(await req.json()).reduce((fd, [k, v]) => (fd.append(k, String(v ?? "")), fd), new FormData())
